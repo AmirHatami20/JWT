@@ -1,6 +1,13 @@
-import {createContext, type ReactNode, useContext, useEffect, useState} from "react";
+import {
+    createContext,
+    type ReactNode,
+    useContext,
+    useEffect,
+    useState,
+    useCallback,
+} from "react";
 import authService from "../services/authService";
-import type { User } from "../types";
+import type {User} from "../types";
 
 interface AuthContextType {
     user: User | null;
@@ -11,39 +18,60 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
+export const AuthProvider = ({children}: { children: ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
-    const loadUser = async () => {
+    const loadUser = useCallback(async () => {
+        const token = localStorage.getItem("accessToken");
+        if (!token) {
+            setIsLoading(false);
+            return;
+        }
         try {
-            setIsLoading(true);
             const data = await authService.getMe();
             setUser(data);
         } catch {
             setUser(null);
+            localStorage.removeItem("accessToken");
         } finally {
             setIsLoading(false);
         }
-    };
-
-    useEffect(() => {
-        loadUser();
     }, []);
 
+    useEffect(() => {
+        let mounted = true;
+        const init = async () => {
+            if (!mounted) return;
+            await loadUser();
+        };
+        init();
+        return () => {
+            mounted = false;
+        };
+    }, [loadUser]);
+
     const login = async (data: { email: string; password: string }) => {
-        await authService.login(data);
-        await loadUser();
+        try {
+            const {accessToken} = await authService.login(data);
+            localStorage.setItem("accessToken", accessToken);
+            await loadUser();
+        } catch (err) {
+            console.log(err);
+        }
     };
 
     const logout = async () => {
-        await authService.logout();
-        setUser(null);
-        localStorage.removeItem("accessToken");
+        try {
+            await authService.logout();
+        } finally {
+            setUser(null);
+            localStorage.removeItem("accessToken");
+        }
     };
 
     return (
-        <AuthContext.Provider value={{ user, isLoading, login, logout }}>
+        <AuthContext.Provider value={{user, isLoading, login, logout}}>
             {children}
         </AuthContext.Provider>
     );
@@ -51,6 +79,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 export const useAuth = () => {
     const context = useContext(AuthContext);
-    if (!context) throw new Error("useAuth must be used within AuthProvider");
+    if (!context) {
+        throw new Error("useAuth must be used within AuthProvider");
+    }
     return context;
 };

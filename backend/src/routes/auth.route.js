@@ -6,7 +6,7 @@ const router = Router();
 
 router.post("/register", register);
 router.post("/login", login);
-router.post("/refresh", refresh);
+router.get("/refresh", refresh);
 router.post("/logout", logout);
 router.get("/getMe", authMiddleware, getMe);
 

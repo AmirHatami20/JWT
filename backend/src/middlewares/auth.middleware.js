@@ -1,16 +1,17 @@
-import {verifyToken} from "../utils/jwt.js";
+import jwt from "jsonwebtoken";
 
-export const authMiddleware = async (req, res, next) => {
+export const authMiddleware = (req, res, next) => {
     try {
-        const header = req.headers.authorization;
-        if (!header) return res.sendStatus(401);
+        const authHeader = req.headers.authorization;
+        if (!authHeader) return res.sendStatus(401);
 
-        const token = header.split(" ")[1];
+        const token = authHeader.split(" ")[1];
         if (!token) return res.sendStatus(401);
 
-        req.user = await verifyToken(token);
+        const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+        req.user = {id: decoded.id};
         next();
-    } catch {
-        res.sendStatus(403);
+    } catch (err) {
+        return res.sendStatus(403);
     }
 };

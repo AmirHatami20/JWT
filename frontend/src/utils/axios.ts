@@ -9,30 +9,36 @@ const api = axios.create({
 api.interceptors.request.use(
     (config) => {
         const token = localStorage.getItem("accessToken");
-        if (token && config.headers) config.headers.Authorization = `Bearer ${token}`;
+        if (token) {
+            config.headers = config.headers || {};
+            config.headers.Authorization = `Bearer ${token}`;
+        }
         return config;
     },
     (error) => Promise.reject(error)
 );
 
 api.interceptors.response.use(
-    res => res,
-    async (err) => {
-        const original = err.config;
-        if (err.response?.status === 401 && !original._retry) {
-            original._retry = true;
+    (response) => response,
+    async (error) => {
+        const originalRequest = error.config;
+
+        if (error.response?.status === 403 && !originalRequest._retry) {
+            originalRequest._retry = true;
+
             try {
-                const newToken = await authService.refreshToken();
-                localStorage.setItem("accessToken", newToken);
-                original.headers.Authorization = `Bearer ${newToken}`;
-                return api(original);
-            } catch {
+                const {accessToken} = await authService.refreshToken();
+                localStorage.setItem("accessToken", accessToken);
+                originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+                return api(originalRequest);
+            } catch (err) {
                 localStorage.removeItem("accessToken");
                 window.location.href = "/login";
                 return Promise.reject(err);
             }
         }
-        return Promise.reject(err);
+
+        return Promise.reject(error);
     }
 );
 

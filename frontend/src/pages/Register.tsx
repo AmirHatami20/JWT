@@ -11,7 +11,7 @@ const Register = () => {
     const handleSubmit = async (e: react.FormEvent) => {
         e.preventDefault();
         try {
-            authService.register({name, email, password});
+            await authService.register({name, email, password});
             alert("Registration successful");
             navigate("/login");
         } catch {

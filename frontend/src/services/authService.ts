@@ -1,9 +1,10 @@
 import api from "../utils/axios";
-
+import refreshApi from "../utils/refreshAxios";
 import type {LoginData, RegisterData, User} from "../types";
 
-const register = (data: RegisterData) => {
-    api.post("/auth/register", data)
+const register = async (data: RegisterData) => {
+    const res = await api.post("/auth/register", data);
+    return res.data;
 };
 
 const login = async (data: LoginData) => {
@@ -18,9 +19,8 @@ const logout = async () => {
 };
 
 const refreshToken = async () => {
-    const res = await api.post("/auth/refresh");
-    localStorage.setItem("accessToken", res.data.accessToken);
-    return res.data.accessToken;
+    const res = await refreshApi.get("/auth/refresh");
+    return res.data;
 };
 
 const getMe = async (): Promise<User> => {
@@ -28,5 +28,10 @@ const getMe = async (): Promise<User> => {
     return res.data;
 };
 
-
-export default {register, login, logout, refreshToken, getMe};
+export default {
+    register,
+    login,
+    logout,
+    refreshToken,
+    getMe,
+};

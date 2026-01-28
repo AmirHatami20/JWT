@@ -32,10 +32,10 @@ export const login = async (req, res) => {
         const {email, password} = req.body;
 
         const user = await User.findOne({email});
-        if (!user) return res.sendStatus(401);
+        if (!user) return res.status(400).json({message: "User does not exist"});
 
         const match = await bcrypt.compare(password, user.password);
-        if (!match) return res.sendStatus(401);
+        if (!match) return res.status(400).json({message: "Passwords do not match"});
 
         const accessToken = generateAccessToken(user._id);
         const refreshToken = generateRefreshToken(user._id);

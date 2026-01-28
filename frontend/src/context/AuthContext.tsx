@@ -56,8 +56,8 @@ export const AuthProvider = ({children}: { children: ReactNode }) => {
             const {accessToken} = await authService.login(data);
             localStorage.setItem("accessToken", accessToken);
             await loadUser();
-        } catch (err) {
-            console.log(err);
+        } catch (err: any) {
+            throw (err.response?.data?.message);
         }
     };
 
